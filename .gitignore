@@ -1,0 +1,30 @@
+# Secretos
+jwtkey
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.env
+*.env.*
+
+# pytest
+.pytest_cache/
+.cache/
+*.log
+
+# Docker
+*.pid
+*.seed
+docker-compose.override.yml
+
+# VSCode / IDEs
+.vscode/
+.idea/
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+READMEmajo.md

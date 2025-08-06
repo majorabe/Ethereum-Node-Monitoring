@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./monitor/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - default
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    depends_on:
+      - prometheus
+    volumes:
+      - grafana-storage:/var/lib/grafana
+      - ./monitor/grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3000:3000"
+    networks:
+      - default
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    ports:
+      - "9100:9100"
+    networks:
+      - default
+  
+  geth-exporter:
+    image: samcm/ethereum-metrics-exporter:latest
+    container_name: geth-exporter
+    ports:
+      - "9101:9090"  # el exporter expone por defecto en 9090
+    command:
+      - --execution-url=http://geth:8545
+      - --execution-modules=eth,net,web3
+    depends_on:
+      - geth
+    networks:
+      - default
+
+volumes:
+  grafana-storage:
+
+networks:
+  default:
+    name: proy_node_default
+    external: true

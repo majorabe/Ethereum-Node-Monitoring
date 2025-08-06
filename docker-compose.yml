@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  geth:
+    image: ethereum/client-go:stable
+    command: >
+      --sepolia
+      --http
+      --http.addr=0.0.0.0
+      --http.vhosts=*
+      --http.api=eth,net,web3
+      --ws
+      --ws.addr=0.0.0.0
+      --ws.api=eth,net,web3
+      --authrpc.jwtsecret=/jwtkey/jwt.hex
+      --authrpc.port=8551
+      --authrpc.addr=0.0.0.0
+      --authrpc.vhosts=*
+      --metrics
+      --metrics.addr=0.0.0.0
+      --metrics.port=6060
+    ports:
+      - "8545:8545"
+      - "8546:8546"
+      - "6060:6060"
+    volumes:
+      - geth-data:/root/.ethereum
+      - ./.jwtkey:/jwtkey
+
+
+  beacon:
+    image: gcr.io/prysmaticlabs/prysm/beacon-chain:stable
+    command: >
+      --sepolia
+      --datadir=/data
+      --accept-terms-of-use
+      --execution-endpoint=http://geth:8551
+      --jwt-secret=/jwtkey/jwt.hex
+      --genesis-beacon-api-url=https://sepolia.beaconstate.info
+      --monitoring-host=0.0.0.0
+      --monitoring-port=8080
+    depends_on:
+      - geth
+    volumes:
+      - beacon-data:/data
+      - ./.jwtkey:/jwtkey
+    ports:
+      - "4000:4000"
+      - "13000:13000"
+      - "8080:8080"  # <-- métricas beacon
+
+  validator:
+    image: gcr.io/prysmaticlabs/prysm/validator:stable
+    command: >
+      --sepolia
+      --datadir=/validator-data
+      --beacon-rpc-provider=beacon:4000
+      --accept-terms-of-use
+      --monitoring-host=0.0.0.0
+      --monitoring-port=8081
+    depends_on:
+      - beacon
+    volumes:
+      - validator-data:/validator-data
+    ports:
+      - "8081:8081"  # <-- métricas validator
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    volumes:
+      - ./monitor/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    depends_on:
+      - geth
+      - beacon
+      - validator
+
+volumes:
+  geth-data:
+  beacon-data:
+  validator-data:
